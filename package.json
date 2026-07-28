@@ -1,0 +1,28 @@
+{
+  "name": "aws-chat",
+  "version": "1.0.0",
+  "description": "CLI chat application using Amazon Bedrock Nova models",
+  "main": "awschat.js",
+  "type": "module",
+  "scripts": {
+    "test": "node awschat.test.js"
+  },
+  "keywords": [
+    "aws",
+    "bedrock",
+    "cli",
+    "chat",
+    "ai",
+    "nova"
+  ],
+  "author": "WayneGreeley",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WayneGreeley/aws-chat.git"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "3.1082.0",
+    "@aws-sdk/credential-providers": "3.1082.0"
+  }
+}
