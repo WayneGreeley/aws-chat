@@ -147,3 +147,87 @@ MIT License - see LICENSE file for details.
 ## Author
 
 WayneGreeley
+
+## Using with Claude Desktop
+
+This repository includes a local proxy server that allows Claude Desktop to use Amazon Nova models. The proxy translates between OpenAI's Chat Completions format (which Claude Desktop uses) and AWS Bedrock's Converse API (which Nova models support).
+
+### Why is this needed?
+
+Claude Desktop's native Bedrock integration sends `metadata` fields that Nova models don't accept. This proxy solves that by using Bedrock's Converse API instead.
+
+### Setup
+
+1. **Install the proxy dependencies** (already done if you ran `npm install`):
+```bash
+npm install
+```
+
+2. **Start the proxy server**:
+```bash
+./start-bedrock-proxy.sh
+```
+
+Or manually:
+```bash
+export AWS_PROFILE=wmgreeley
+export AWS_REGION=us-east-1
+node bedrock-proxy.js
+```
+
+The proxy will start on `http://localhost:8080` and display:
+```
+Bedrock proxy server running on http://localhost:8080
+AWS Region: us-east-1
+AWS Profile: wmgreeley
+
+Configure Claude Desktop to use:
+  baseURL: http://localhost:8080/v1
+  apiKey: (any value, will be ignored)
+  model: amazon.nova-pro-v1:0
+
+Available models:
+  - amazon.nova-pro-v1:0 (recommended)
+  - amazon.nova-lite-v1:0
+  - amazon.nova-micro-v1:0
+```
+
+3. **Configure Claude Desktop**:
+
+Edit your `~/.claude/settings.json`:
+```json
+{
+  "openaiCompatible": {
+    "baseURL": "http://localhost:8080/v1",
+    "apiKey": "not-needed",
+    "model": "amazon.nova-pro-v1:0"
+  }
+}
+```
+
+4. **Restart Claude Desktop** for the settings to take effect.
+
+### How It Works
+
+The proxy server:
+- Accepts OpenAI Chat Completions requests from Claude Desktop
+- Translates them to Bedrock's Converse API format
+- Uses your AWS CLI credentials to call Bedrock
+- Converts Bedrock responses back to OpenAI format
+- Returns them to Claude Desktop
+
+This approach uses Nova's native Converse API support, avoiding the metadata compatibility issues.
+
+### Troubleshooting
+
+**Proxy won't start:**
+- Check that port 8080 is available: `lsof -i :8080`
+- Verify AWS credentials are configured: `aws sts get-caller-identity --profile wmgreeley`
+
+**Claude Desktop shows connection errors:**
+- Ensure the proxy is running (`./start-bedrock-proxy.sh`)
+- Check Claude Desktop settings point to `http://localhost:8080/v1`
+
+**First request is slow:**
+- Normal! AWS SDK initialization can take 15-30 seconds on first request
+- Subsequent requests will be much faster
