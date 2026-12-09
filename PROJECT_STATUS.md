@@ -8,8 +8,9 @@
 ## What Works
 
 ### ✅ Core Functionality
-- **Claude Code CLI** with Amazon Nova models via local proxy
-- **Three Nova model variants** accessible:
+- **Claude Code CLI** with Amazon Nova and Ergo models via local proxy
+- **Four Bedrock model variants** accessible:
+  - `us.amazon.ergo-1.0[1M]` - Agentic coding, 1M context, 128K output
   - `amazon.nova-pro-v1:0[300k]` - Best quality (default)
   - `amazon.nova-lite-v1:0[300k]` - Balanced performance
   - `amazon.nova-micro-v1:0[128k]` - Fastest, most efficient
@@ -20,7 +21,7 @@
 ### ✅ CLI Chat Application
 - `awschat.js` - Direct Bedrock integration for terminal chat
 - Conversation history saved as JSON and Markdown
-- Support for all three Nova model tiers
+- Support for all Nova models and Ergo (us/global regions)
 
 ---
 
@@ -33,8 +34,8 @@
 
 **Key Features:**
 - Handles system messages correctly (extracts from messages array)
-- Strips context window suffixes from model names (`[300k]` → base model ID)
-- Caps max_tokens at 5000 (Nova model limit)
+- Strips context window suffixes from model names (`[300k]`, `[1M]` → base model ID)
+- Model-aware max_tokens: 5000 for Nova, 128000 for Ergo
 - Removes trailing assistant messages (Bedrock requirement)
 - **Full tool use support** - translates tool calls and tool results between formats
 - Sets temperature=0, topP=1 for reliable tool use
@@ -56,6 +57,12 @@
   },
   "modelPicker": {
     "options": [
+      {
+        "model": "us.amazon.ergo-1.0[1M]",
+        "label": "Amazon Ergo",
+        "behavesAs": "sonnet",
+        "description": "Amazon Ergo - agentic coding model (1M context, 128K output)"
+      },
       {
         "model": "amazon.nova-pro-v1:0[300k]",
         "label": "Nova Pro",
@@ -98,6 +105,7 @@ claude
 ### Switch Models
 ```
 /model amazon.nova-lite-v1:0[300k]
+/model us.amazon.ergo-1.0[1M]
 ```
 
 ### Stop the Proxy
@@ -168,7 +176,11 @@ Press `Ctrl+C` in the proxy terminal
 **Problem:** Model IDs like `amazon.nova-pro-v1:0[300k]` not recognized by Bedrock  
 **Solution:** Strip suffix with regex before calling Bedrock
 
-### 7. ✅ Tool Use Implementation
+### 7. ✅ Model-Specific Token Limits
+**Problem:** Different models have different output limits (Nova: 5K, Ergo: 128K)  
+**Solution:** Model-aware max_tokens logic based on model ID pattern matching
+
+### 8. ✅ Tool Use Implementation
 **Problem:** Claude Code tools (Write, Edit, Read, Execute, etc.) not working with Nova models  
 **Solution:** Implemented bidirectional tool translation:
 - `convertTools()` - Anthropic tool definitions → Bedrock `toolConfig`
@@ -201,7 +213,15 @@ Press `Ctrl+C` in the proxy terminal
 
 ## Cost Comparison
 
-### Nova vs Claude Models (Approximate)
+### Ergo vs Nova vs Claude Models (Approximate)
+
+**Amazon Ergo:**
+- Input: $1.00 per million tokens
+- Output: $3.00 per million tokens
+- Context: 1M tokens (3.3x larger than Nova)
+- Output: 128K tokens (25x larger than Nova)
+- ~40% cheaper than Claude Sonnet
+- Best for: Complex coding, large codebases, agentic workflows
 
 **Nova Pro:**
 - Input: ~$0.80 per million tokens
@@ -218,15 +238,63 @@ Press `Ctrl+C` in the proxy terminal
 - Output: ~$1.40 per million tokens
 - ~85% cheaper than Claude Sonnet
 
-For agentic workloads (high token usage), Nova models provide significant cost savings.
+**Cost Strategy:**
+- Use **Ergo** for complex multi-step tasks requiring large context or long responses
+- Use **Nova Lite/Pro** for routine coding tasks with moderate context
+- Use **Nova Micro** for quick questions and simple iterations
+
+For agentic workloads (high token usage), all Bedrock models provide significant cost savings over Anthropic API.
+
+---
+
+## Model-Specific Behaviors
+
+### Amazon Ergo
+**Thinking Tokens:**
+- Ergo uses internal reasoning before responding
+- These thinking tokens count against `max_tokens`
+- Recommendation: Set high max_tokens (128K) to avoid truncation during reasoning
+- Proxy automatically sets 128K limit for Ergo models
+
+**Inference Profiles:**
+- Must use `us.amazon.ergo-1.0` or `global.amazon.ergo-1.0`
+- Base model ID `amazon.ergo-1.0` does not work for inference
+
+**Best Use Cases:**
+- Large codebase analysis (>100K token context)
+- Multi-file refactoring and migrations
+- Complex debugging with extensive context
+- Building features from design documents
+- Agentic workflows with many tool calls
+- Any task requiring >5K token responses
+
+### Nova Models
+**Output Limit:**
+- Capped at 5000 tokens per response
+- Sufficient for most coding tasks
+- Use Ergo when longer responses needed
+
+**Best Use Cases:**
+- Routine coding tasks
+- Short-to-medium responses
+- Cost-sensitive workloads
+- Quick iterations
 
 ---
 
 ## Performance Observations
 
-### Nova Pro vs Claude Sonnet 4.5
+### Ergo vs Nova Pro vs Claude Sonnet 4.5
 
-**Strengths of Nova Pro:**
+**Amazon Ergo Strengths:**
+- Purpose-built for agentic coding workflows
+- Massive context window (1M tokens)
+- Large output capability (128K tokens)
+- Fast throughput (400+ tokens/sec)
+- Excels at multi-step reasoning
+- Strong at code generation from specs
+
+**Nova Pro Strengths:**
 - Fast response times
 - Good at straightforward coding tasks
 - Excellent cost/performance ratio

@@ -9,6 +9,8 @@ const MODELS = {
   'nova-micro': 'amazon.nova-micro-v1:0',
   'nova-lite':  'amazon.nova-lite-v1:0',
   'nova-pro':   'amazon.nova-pro-v1:0',
+  'ergo':       'us.amazon.ergo-1.0',
+  'ergo-global': 'global.amazon.ergo-1.0',
 };
 
 const DEFAULT_MODEL = 'nova-lite';
@@ -25,7 +27,7 @@ const modelFlagIndex = process.argv.indexOf('--model');
 const modelAlias = modelFlagIndex !== -1 ? process.argv[modelFlagIndex + 1] : DEFAULT_MODEL;
 
 if (!MODELS[modelAlias]) {
-  console.error('Error: invalid model. Valid options: nova-micro, nova-lite, nova-pro');
+  console.error('Error: invalid model. Valid options: nova-micro, nova-lite, nova-pro, ergo, ergo-global');
   process.exit(1);
 }
 
@@ -85,10 +87,13 @@ async function sendMessage(userText) {
 
   const bedrockMessages = toBedrockMessages(messages);
 
+  // Set max tokens based on model capabilities
+  const maxTokens = MODELS[modelAlias].includes('ergo') ? 128000 : 4096;
+
   const command = new ConverseStreamCommand({
     modelId: MODELS[modelAlias],
     messages: bedrockMessages,
-    inferenceConfig: { maxTokens: 4096 },
+    inferenceConfig: { maxTokens: maxTokens },
     system: [{ text: 'You are a helpful assistant.' }],
   });
 

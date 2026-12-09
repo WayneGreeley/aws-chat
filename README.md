@@ -70,6 +70,12 @@ Edit `~/.claude/settings.json`:
   "modelPicker": {
     "options": [
       {
+        "model": "us.amazon.ergo-1.0[1M]",
+        "label": "Amazon Ergo",
+        "behavesAs": "sonnet",
+        "description": "Amazon Ergo - agentic coding model (1M context, 128K output)"
+      },
+      {
         "model": "amazon.nova-pro-v1:0[300k]",
         "label": "Nova Pro",
         "behavesAs": "sonnet",
@@ -100,7 +106,23 @@ claude
 Switch models anytime:
 ```bash
 /model amazon.nova-lite-v1:0[300k]
+/model us.amazon.ergo-1.0[1M]
 ```
+
+### When to Use Ergo
+
+Use `us.amazon.ergo-1.0` for:
+- Large codebase analysis (>100K tokens)
+- Multi-step refactoring or migrations
+- Complex debugging sessions
+- Features requiring >5K token responses
+- Agentic workflows with many tool calls
+
+Use Nova models for:
+- Simple questions and quick iterations
+- Short responses (<5K tokens)
+- Cost optimization
+- Fast prototyping
 
 ---
 
@@ -183,13 +205,14 @@ See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for complete technical details.
 
 ## Available Models
 
-| Model | Context | Best For | Cost vs Claude Sonnet |
-|-------|---------|----------|----------------------|
-| `amazon.nova-pro-v1:0[300k]` | 300K | Best quality, complex tasks | ~70% cheaper |
-| `amazon.nova-lite-v1:0[300k]` | 300K | Balanced performance | ~75% cheaper |
-| `amazon.nova-micro-v1:0[128k]` | 128K | Fast, simple queries | ~85% cheaper |
+| Model | Context | Output | Best For | Cost vs Claude Sonnet |
+|-------|---------|--------|----------|----------------------|
+| `us.amazon.ergo-1.0[1M]` | 1M | 128K | Complex coding, agents, large codebases | ~40% cheaper |
+| `amazon.nova-pro-v1:0[300k]` | 300K | 5K | Balanced multimodal tasks | ~70% cheaper |
+| `amazon.nova-lite-v1:0[300k]` | 300K | 5K | Cost-effective coding | ~75% cheaper |
+| `amazon.nova-micro-v1:0[128k]` | 128K | 5K | Fast, simple queries | ~85% cheaper |
 
-**Recommendation:** Start with Nova Pro as your default. It handles most coding tasks well at significant cost savings.
+**Recommendation:** Start with Nova Pro as your default for most tasks. Use Ergo for complex coding workflows requiring large context or long responses.
 
 ---
 
@@ -228,8 +251,11 @@ node awschat.js <conversation-name> [--model <model-alias>] [--profile <profile-
 
 **Examples:**
 ```bash
-# Start a conversation
+# Start a conversation with Nova Pro
 node awschat.js solar-power --model nova-pro
+
+# Use Ergo for complex coding tasks
+node awschat.js refactoring --model ergo
 
 # Resume existing conversation
 node awschat.js solar-power
@@ -288,8 +314,9 @@ curl -X POST http://localhost:8081/v1/messages \
 ## Known Limitations
 
 - **No streaming** - Automatic fallback works, but responses arrive all at once
-- **Nova-specific** - Only works with Nova models, not Claude models on Bedrock
-- **Output limit** - Nova models capped at 5000 tokens per response
+- **Bedrock models only** - Works with Nova and Ergo models, not Claude models on Bedrock
+- **Output limits** - Nova models capped at 5000 tokens, Ergo at 128K tokens per response
+- **Ergo thinking tokens** - Ergo uses internal reasoning that counts against max_tokens
 - **macOS/Linux only** - Shell scripts require bash/zsh
 
 ---

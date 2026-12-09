@@ -11,7 +11,7 @@ import { fromIni } from '@aws-sdk/credential-providers';
 
 const PORT = 8081; // Different port from OpenAI proxy
 const AWS_REGION = process.env.AWS_REGION || 'us-east-1';
-const AWS_PROFILE = process.env.AWS_PROFILE || 'wmgreeley';
+const AWS_PROFILE = process.env.AWS_PROFILE || 'default';
 
 // Create Bedrock client
 const bedrock = new BedrockRuntimeClient({
@@ -101,6 +101,11 @@ function convertContentFromBedrock(bedrockContent) {
     };
   }
   
+  // Handle Ergo's reasoningContent (thinking tokens) - skip it, don't expose to client
+  if (bedrockContent.reasoningContent) {
+    return null; // Filter out thinking tokens
+  }
+  
   // Unknown: shouldn't happen in response
   console.log(`⚠️  Unknown Bedrock content type:`, Object.keys(bedrockContent));
   return {
@@ -141,7 +146,9 @@ function generateSafeguardResults(content) {
 
 // Convert Bedrock response to Anthropic Messages format
 function convertToAnthropicResponse(bedrockResponse, model, includeSafeguards = false) {
-  const content = bedrockResponse.output.message.content.map(convertContentFromBedrock);
+  const content = bedrockResponse.output.message.content
+    .map(convertContentFromBedrock)
+    .filter(block => block !== null); // Filter out null blocks (reasoning content)
   
   const response = {
     id: `msg_${Date.now()}`,
@@ -209,6 +216,12 @@ const server = http.createServer(async (req, res) => {
           id: 'amazon.nova-micro-v1:0',
           object: 'model',
           created: 1701388800,
+          owned_by: 'amazon'
+        },
+        {
+          id: 'us.amazon.ergo-1.0',
+          object: 'model',
+          created: 1733011200,
           owned_by: 'amazon'
         }
       ]
@@ -286,14 +299,24 @@ const server = http.createServer(async (req, res) => {
         
         console.log(`→ Final message count: ${messages.length}, last role: ${messages[messages.length - 1]?.role}`);
         
+        // Set max tokens based on model capabilities
+        const maxTokensForModel = modelId.includes('ergo') ? 128000 : 5000;
+        
+        // Ergo doesn't support temperature/topP, Nova models need them for tool use
+        const inferenceConfig = {
+          maxTokens: Math.min(anthropicRequest.max_tokens || 2048, maxTokensForModel),
+        };
+        
+        // Only add temperature/topP for Nova models (Ergo doesn't support them)
+        if (!modelId.includes('ergo')) {
+          inferenceConfig.temperature = 0; // Use greedy decoding for tool use reliability
+          inferenceConfig.topP = 1;
+        }
+        
         const converseParams = {
           modelId: modelId,
           messages: messages,
-          inferenceConfig: {
-            maxTokens: Math.min(anthropicRequest.max_tokens || 2048, 5000), // Nova max is 5K
-            temperature: 0, // ⚠️ Use greedy decoding for tool use reliability
-            topP: 1,
-          },
+          inferenceConfig: inferenceConfig,
         };
 
         // Add system prompt if provided
@@ -369,6 +392,7 @@ server.listen(PORT, () => {
   console.log(`  }`);
   console.log(`}`);
   console.log(`\nAvailable models:`);
+  console.log(`  - us.amazon.ergo-1.0 (agentic coding, 1M context)`);
   console.log(`  - amazon.nova-pro-v1:0 (recommended)`);
   console.log(`  - amazon.nova-lite-v1:0`);
   console.log(`  - amazon.nova-micro-v1:0`);

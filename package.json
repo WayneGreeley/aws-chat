@@ -1,7 +1,7 @@
 {
   "name": "aws-chat",
   "version": "1.0.0",
-  "description": "CLI chat application using Amazon Bedrock Nova models",
+  "description": "CLI chat application using Amazon Bedrock models (Nova, Ergo)",
   "main": "awschat.js",
   "type": "module",
   "scripts": {
@@ -13,7 +13,8 @@
     "cli",
     "chat",
     "ai",
-    "nova"
+    "nova",
+    "ergo"
   ],
   "author": "WayneGreeley",
   "license": "MIT",
