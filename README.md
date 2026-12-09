@@ -1,6 +1,6 @@
-# Claude Code CLI with Amazon Nova Models
+# Claude Code CLI with Amazon Bedrock Models
 
-Use **Claude Code CLI** with **Amazon Nova models** via AWS Bedrock instead of the Anthropic API. Save 70-85% on costs using your AWS credits.
+Use **Claude Code CLI** with **Amazon Bedrock models** (Nova and Ergo) via AWS Bedrock instead of the Anthropic API. Save 40-85% on costs using your AWS credits.
 
 ## What This Does
 
@@ -8,17 +8,18 @@ This project provides a local proxy server that translates between:
 - **Claude Code CLI** (uses Anthropic Messages API format)
 - **AWS Bedrock** (uses Converse API format)
 
-This lets you use Amazon Nova models (Pro, Lite, Micro) with full Claude Code functionality:
+This lets you use Amazon Nova and Ergo models with full Claude Code functionality:
 - ✅ All tools work (Write, Read, Edit, Bash, etc.)
 - ✅ Multi-turn conversations
 - ✅ Auto-mode with no confirmation prompts
 - ✅ File operations, shell commands, workflows
 - ✅ Agents and artifacts
 
-**Cost Savings vs Anthropic API:**
-- Nova Pro: ~70% cheaper than Claude Sonnet
-- Nova Lite: ~75% cheaper
-- Nova Micro: ~85% cheaper
+**Cost Savings vs Anthropic API (Claude 3.5 Sonnet):**
+- Ergo: ~40% cheaper ($1/$3 per million vs $3/$15)
+- Nova Pro: ~70% cheaper ($0.80/$3.20 per million)
+- Nova Lite: ~75% cheaper ($0.60/$2.40 per million)
+- Nova Micro: ~85% cheaper ($0.35/$1.40 per million)
 
 ---
 
@@ -205,8 +206,8 @@ See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for complete technical details.
 
 ## Available Models
 
-| Model | Context | Output | Best For | Cost vs Claude Sonnet |
-|-------|---------|--------|----------|----------------------|
+| Model | Context | Output | Best For | Cost vs Claude 3.5 Sonnet |
+|-------|---------|--------|----------|---------------------------|
 | `us.amazon.ergo-1.0[1M]` | 1M | 128K | Complex coding, agents, large codebases | ~40% cheaper |
 | `amazon.nova-pro-v1:0[300k]` | 300K | 5K | Balanced multimodal tasks | ~70% cheaper |
 | `amazon.nova-lite-v1:0[300k]` | 300K | 5K | Cost-effective coding | ~75% cheaper |
@@ -358,6 +359,15 @@ Issues and pull requests welcome! Please test thoroughly before submitting.
 ---
 
 ## Changelog
+
+### December 9, 2026
+- Added Amazon Ergo 1.0 support (1M context, 128K output)
+- Model-aware token limits (5K for Nova, 128K for Ergo)
+- Conditional inference config (Ergo doesn't support temperature/topP)
+- Reasoning content filtering (Ergo's internal thinking tokens)
+- Added ERGO_INTEGRATION.md, ERGO_QUICKSTART.md, ERGO_NOTES.md
+- Live tested with Claude Code CLI - 44K token responses working
+- Updated all documentation with Ergo information
 
 ### October 29, 2026
 - Added full tool use support (Write, Read, Edit, Bash tested)
